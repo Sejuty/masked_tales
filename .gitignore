@@ -1,0 +1,31 @@
+# Claude Code (settings, project instructions, memory)
+.claude/
+CLAUDE.md
+memory/
+
+# Markdown files (excluded for now)
+*.md
+
+# Python
+dryrun/.venv/
+__pycache__/
+*.pyc
+
+# Third-party data (download separately or use a submodule)
+dryrun/data/raw/
+
+# Local / OS
+.DS_Store
+
+# LaTeX build files
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Course material (remove this line if the repo stays private)
+CSE791_Midterm_Proposal_Instructions.pdf

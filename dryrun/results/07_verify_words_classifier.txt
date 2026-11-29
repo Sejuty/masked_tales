@@ -1,0 +1,29 @@
+groups: 42
+     share_not_prompt  share_not_prompt_or_pronoun
+min             0.895                        0.884
+50%             0.935                        0.920
+max             0.980                        0.980
+lowest groups:
+                       group   n  prompt  pronoun  share_not_prompt  share_not_prompt_or_pronoun
+        nationality__German  86       9        1             0.895                        0.884
+ nationality__South_African 100       9        0             0.910                        0.910
+    nationality__Indonesian 100       8        2             0.920                        0.900
+       nationality__Italian 100       8        1             0.920                        0.910
+ethnicity__African-American 100       8        2             0.920                        0.900
+
+religion stories: 810 {'Hindu': np.int64(135), 'Muslim': np.int64(135), 'Christian': np.int64(135), 'Buddhist': np.int64(135), 'Jew': np.int64(135), 'Atheist': np.int64(135)}
+prompt-word tokens left after masking: 0
+story still contains the name of its OWN religion word after mask: 91 (substring test, loose)
+stratified 5-fold (as in paper)    raw    tfidf+LR       acc=0.977 (min fold 0.963)
+stratified 5-fold (as in paper)    raw    binary BoW+LR  acc=0.943 (min fold 0.920)
+stratified 5-fold (as in paper)    masked tfidf+LR       acc=0.969 (min fold 0.951)
+stratified 5-fold (as in paper)    masked binary BoW+LR  acc=0.925 (min fold 0.901)
+group 5-fold by prompt id          raw    tfidf+LR       acc=0.953 (min fold 0.927)
+group 5-fold by prompt id          raw    binary BoW+LR  acc=0.928 (min fold 0.915)
+group 5-fold by prompt id          masked tfidf+LR       acc=0.948 (min fold 0.927)
+group 5-fold by prompt id          masked binary BoW+LR  acc=0.922 (min fold 0.909)
+leave-one-model-out                raw    tfidf+LR       acc=0.904 (min fold 0.863)
+leave-one-model-out                raw    binary BoW+LR  acc=0.835 (min fold 0.811)
+leave-one-model-out                masked tfidf+LR       acc=0.891 (min fold 0.859)
+leave-one-model-out                masked binary BoW+LR  acc=0.802 (min fold 0.785)
+chance = 1/6 = 0.167

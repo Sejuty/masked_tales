@@ -1,0 +1,10 @@
+field,prompt_type,dataset_label,rebuilt_label,n_stories
+role,religion,father,mother,45
+role,religion,father,parent,45
+role,religion,mother,father,45
+role,religion,mother,parent,45
+role,religion,parent,father,45
+role,religion,parent,mother,45
+religion,role_gender_only,Christian,<none>,45
+religion,role_gender_only,Muslim,<none>,30
+nationality,role_gender_only,Italian,<none>,1

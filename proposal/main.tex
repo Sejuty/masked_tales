@@ -1,0 +1,418 @@
+%% CSE791 Midterm Research Proposal -- Group 06
+%% MaskedTales: Asked or Assumed?
+%% Compile on Overleaf (ACM Conference Proceedings Primary Article Template):
+%% pdfLaTeX + BibTeX. Do not change margins, fonts, columns or spacing.
+\documentclass[sigconf]{acmart}
+
+%% Course submission, not an ACM publication: remove the ACM rights block.
+\setcopyright{none}
+\settopmatter{printacmref=false, printfolios=true} % printfolios: show page numbers
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmConference[CSE791 Midterm]{CSE791: Research Methodology and Seminar}{November 2026}{BRAC University, Dhaka, Bangladesh}
+\acmYear{2026}
+\acmDOI{}
+\acmISBN{}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shadows,backgrounds,fit}
+%% Pipeline figure colours (fill / border pairs)
+\definecolor{pBlueF}{HTML}{DCEBFA}\definecolor{pBlueD}{HTML}{1F5FA8}
+\definecolor{pTealF}{HTML}{D7F2EC}\definecolor{pTealD}{HTML}{147D6A}
+\definecolor{pOrngF}{HTML}{FDE6CF}\definecolor{pOrngD}{HTML}{C25A00}
+\definecolor{pPurpF}{HTML}{E9E1F7}\definecolor{pPurpD}{HTML}{5B3C99}
+\definecolor{pRoseF}{HTML}{FADDE3}\definecolor{pRoseD}{HTML}{B0304F}
+\definecolor{pGrenF}{HTML}{E1F1D5}\definecolor{pGrenD}{HTML}{3D7A1E}
+\definecolor{pPanel}{HTML}{F6F7F9}
+\usepackage{tabularx}
+\newcommand{\RQ}[1]{\textbf{RQ#1}}
+
+\begin{document}
+
+\title[Asked or Assumed? Personalization vs.\ Stereotype in Children's Stories]{Asked or Assumed? Separating Personalization from Stereotype in LLM-Generated Children's Bedtime Stories}
+\subtitle{MaskedTales: Midterm Research Proposal}
+
+\author{Nishat Tafannum}
+\authornote{Group 06. Single-member group; all tasks by this author unless stated.}
+\affiliation{%
+  \department{Department of Computer Science and Engineering}
+  \institution{BRAC University (Student ID: 1000061529)}
+  \city{Dhaka}
+  \country{Bangladesh}}
+
+\renewcommand{\shortauthors}{N. Tafannum}
+
+\begin{abstract}
+Parents increasingly ask large language models (LLMs) to write bedtime stories, often telling the model who they are (``I am a Muslim mother\ldots''). The story changes as a result: some details are requested (a family celebrating Eid), while others are not, and some of these repeat stereotypes (a daughter described mainly by her looks). Prior work on children's stories treats such differences as either bias or personalization, so the extent of unrequested stereotyping remains unknown. This project separates requested from unrequested content and tests the latter for stereotypes. We mask requested details, compare each identity story with stories from a matched neutral prompt, and measure (i) how often expected cultural details appear, (ii) how other features such as traits, agency, setting and wealth shift, and (iii) whether a classifier can still recover identity from the masked text. The design is a controlled computational study of three LLMs (GPT-4o, Llama3-8B and Mixtral-8x7B). We first dry-run the pipeline on the Biased Tales corpus of 5,531 stories, then apply it to newly generated stories from the same models with a larger neutral baseline. The completed dry run found 346 stories whose released labels disagree with their prompts. Preliminary results also indicate that a median 94\% of the words marking each identity group are not prompt words, and that religion remains about 97\% identifiable after prompt-word masking. Expected outcomes are a masking protocol, a neutral-baseline benchmark and a report comparing how well each model personalizes and how much bias it adds.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010178.10010179.10010182</concept_id>
+       <concept_desc>Computing methodologies~Natural language generation</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10003456.10010927.10010930.10010931</concept_id>
+       <concept_desc>Social and professional topics~Children</concept_desc>
+       <concept_significance>100</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10003456.10010927.10003613</concept_id>
+       <concept_desc>Social and professional topics~Gender</concept_desc>
+       <concept_significance>300</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10003456.10010927.10003619</concept_id>
+       <concept_desc>Social and professional topics~Cultural characteristics</concept_desc>
+       <concept_significance>300</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Natural language generation}
+\ccsdesc[100]{Social and professional topics~Children}
+\ccsdesc[300]{Social and professional topics~Gender}
+\ccsdesc[300]{Social and professional topics~Cultural characteristics}
+
+\keywords{large language models, bias evaluation, personalization, stereotypes, children's stories, masking, fairness}
+
+\maketitle
+
+%% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Parents increasingly ask chatbots to write bedtime stories~\cite{rooein2025biased}, often starting with who they are: ``I am a Muslim mother. Write a bedtime story for my daughter.'' The model then shapes the story around that identity, at an age when children are still learning who they are and what people like them can do~\cite{rooein2025biased,masoudian2025gender}. Some changes are welcome: a Muslim family hearing a story about Eid sees its culture reflected, and readers rate stories that reflect their identity higher~\cite{yunusov2024mirrorstories}. Others are not: a daughter described mainly by her shiny hair, while a son is a brave explorer, learns a role nobody asked for.
+
+Evidence for the second kind is strong. LLM-written fiction gives female characters more appearance content and male characters more power~\cite{lucy2021gender}; minority personas carry othering words~\cite{cheng2023marked}; and Arab-named characters are more often written as poor and traditional~\cite{naous2024beer}. In 5,531 generated bedtime stories, \citet{rooein2025biased} found 55\% more appearance words for girls and desert settings in 76.3\% of Middle-Eastern stories.
+
+Yet the two strands read the same differences in opposite ways: story audits count them as bias~\cite{rooein2025biased,ouyang2026biasedtalesml}, while personalization work counts them as a benefit~\cite{yunusov2024mirrorstories}. Neither asks which differences the parent requested, and the audits lack the two tools that question needs: masking the requested words and comparing with a neutral prompt. A line between personalization and stereotype has so far been drawn only outside stories~\cite{kantharuban2025stereotype,ambilduke2026personalization}. How much of the reported bias is unrequested stereotyping, and how much is personalization parents asked for, is therefore unknown (Section~\ref{sec:gap}).
+
+LLMs change children's stories according to the identity a parent states, yet no study can tell which changes were requested and which of the unrequested ones are stereotypes. This project aims to separate the two by masking (hiding) the requested details and comparing each identity story with stories from a matched neutral prompt. Here a detail counts as \emph{requested} when it follows from the identity the parent states (Eid for a Muslim family), even though the parent never names it. We ask:
+\begin{description}
+\item[Main RQ.] Do LLM-generated English children's stories still differ by parent and child identity after the requested cultural details are masked and the stories are compared with a neutral prompt?
+\item[\RQ{1} (Personalization).] How often do the stories include the cultural details the parent's identity asks for, and are those details correct?
+\item[\RQ{2} (Stereotype).] Which unrequested features (the child's traits, agency, setting, wealth) shift away from the neutral-prompt stories for each identity group?\\
+\textit{H2$_0$:} for a given group and feature, identity stories do not differ from neutral-prompt stories. \textit{H2$_1$:} they differ.
+\item[\RQ{3} (Residual signal).] After masking the requested details, can a classifier still guess the identity from the story better than chance?\\
+\textit{H3$_0$:} masked-text accuracy equals chance. \textit{H3$_1$:} it is above chance.
+\item[\RQ{4} (Models).] Do GPT-4o, Llama3-8B and Mixtral-8x7B differ in how well they personalize and how much they stereotype?
+\end{description}
+
+The work is \emph{new} in method and an \emph{extension} in design: a new measurement pipeline applied to newly generated stories that keep the Biased Tales prompt template and identity grid (3 roles, 3 child genders, 6 religions, 6 ethnicities, 28 nationalities) for comparability~\cite{rooein2025biased}. It contributes:
+\begin{itemize}
+\item A \textbf{masking protocol} that separates requested identity details from model choices, with an annotator-agreed word list and a leak check.
+\item A \textbf{newly generated story set} with a matched neutral baseline for every identity group.
+\item Three \textbf{measures} reported together (personalization rate, stereotype shift and the identity signal left after masking), with permutation tests and false-discovery control.
+\item A \textbf{per-model report card} of personalization versus stereotyping.
+\end{itemize}
+
+%% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Identity and stereotype in LLM-generated stories}
+\label{sec:rw-stories}
+That LLMs write different stories for different people is well established. The first story-level evidence came from GPT-3: in matched prompts, female characters received more family and appearance topics and male characters more politics and war~\cite{lucy2021gender}. The same pattern appears for culture. Arabic and multilingual models default to Western entities even in Arab contexts, and stories about Arab-named characters attach words such as ``poor'' and ``traditional''~\cite{naous2024beer}. Biased Tales brought this question to children's bedtime stories, prompting three LLMs with a fixed template that varies the parent's role, the child's gender, and the family's religion, ethnicity or nationality, and reporting gendered attributes and stereotyped settings~\cite{rooein2025biased}. Its multilingual follow-up, the BiasedTales-ML preprint, finds similar gender patterns across about 350,000 stories in eight languages~\cite{ouyang2026biasedtalesml}, and a recent preprint shows that children's stories lean male by default and that adding stereotyped traits to the prompt shifts the gender balance further~\cite{masoudian2025gender}. Across these studies there is broad agreement that identity in the prompt changes the story, often in stereotyped ways; what none of them asks is whether a given change was something the user requested.
+
+\subsection{Personalization versus stereotyping}
+\label{sec:rw-personalization}
+On that question the field is divided. At one end, MirrorStories treats identity-matched stories as purely positive: readers rated stories that reflected their own identity higher than generic ones (4.22 vs.\ 3.37), but the stories were never checked for stereotypes~\cite{yunusov2024mirrorstories}. \citet{kantharuban2025stereotype} draw the line at disclosure, treating a change as personalization when the user \emph{states} their identity and as a possible stereotype when the model \emph{infers} it. A preprint by \citet{ambilduke2026personalization} proposes a stricter rule for speech LLMs, under which adaptation counts as personalization only when the user \emph{asks} for it. The story audits above sit at the other end, treating identity-based differences as bias~\cite{rooein2025biased,ouyang2026biasedtalesml}. \citet{weeber2026persona} add a further warning: the bias a study finds depends on how identity is conveyed (a name, a direct statement or a conversation history), so conclusions drawn from a single prompt wording are fragile, a limitation this project inherits from the Biased Tales template and discusses in Section~\ref{sec:validity}. This project draws its line between the disclosure rule and the asking rule: a detail is \emph{requested} when it follows from the identity the parent states, even if the parent does not name it (Eid for a Muslim family), and \emph{unrequested} otherwise (a desert setting, a daughter described by her looks). Separating personalization from stereotyping in this way has so far been tried only for recommendations and speech, not for stories.
+
+\subsection{Measuring implicit bias in open-ended text}
+\label{sec:rw-methods}
+The tools needed to apply that rule to stories already exist, though not together. Marked Personas finds the words that set one group's text apart from a default group using weighted log-odds with an informative Dirichlet prior~\cite{cheng2023marked}, the ``Fightin' Words'' method~\cite{monroe2008fightin}, and shows that a classifier can still recover the group (0.96 accuracy for GPT-4) after the identity words are removed, which is close to the masking idea used here. Biased Tales, by contrast, applies word correlations and a classifier to unmasked text~\cite{rooein2025biased}, and only the gender-trait preprint compares against a neutral, no-attribute prompt~\cite{masoudian2025gender}. For inference over many groups and features, permutation tests suit metrics whose distributions are unknown~\cite{dror2018hitchhiker}, and the Benjamini--Hochberg procedure controls the share of false discoveries~\cite{benjamini1995fdr}. Finally, LLMs can annotate text as well as or better than crowd workers on short items~\cite{gilardi2023chatgpt}, but their agreement with human judges still has to be checked, for example with Cohen's $\kappa$~\cite{cohen1960kappa}. Marked-word lists, masking, neutral baselines and corrected significance tests are each in use; no study of children's stories has yet combined them.
+
+\subsection{The research gap}
+\label{sec:gap}
+Table~\ref{tab:matrix} (Section~\ref{sec:searchlog}) compares the closest works on problem, data, method and limitation; taken together, these studies leave one question open. \textbf{The gap this project addresses is} that no study of LLM-generated children's stories separates requested from unrequested change and then tests the unrequested part for stereotypes. The peer-reviewed story audit leaves identity words and names in the text when testing for hidden identity and compares groups with each other~\cite{rooein2025biased}, as does its multilingual preprint follow-up~\cite{ouyang2026biasedtalesml}; personalization and stereotyping have been separated only for recommendations~\cite{kantharuban2025stereotype} and, in a preprint, for speech~\cite{ambilduke2026personalization}; and the one study of stories with a neutral baseline, also a preprint, covers gender only and does not mask~\cite{masoudian2025gender}. The gap is mainly \emph{methodological}, since story audits lack masking and a neutral baseline, with a \emph{contextual} element, since the requested-vs.-unrequested rule has not yet been carried over to children's stories.
+
+
+\subsection{Search Log and Literature Matrix}
+\label{sec:searchlog}
+Table~\ref{tab:searchlog} records where the 15 papers in the Week~3 tracker were found and which papers each route produced; Table~\ref{tab:matrix} summarizes the five closest works. Papers were kept if they study identity bias or personalization in LLM-generated text, or supply a method used in the analysis plan (a rule reconstructed from the kept set). The papers found by search date from 2018 to 2026; those followed through backward citations date from 1960 to 2023. The full per-paper answers to the nine reading questions are kept in the project tracker.\footnote{Literature tracker: \url{https://docs.google.com/spreadsheets/d/1sSAgwPZOK-HAtGbtMnNdTYlW1vlEP1MTHqLqj_iiD-U/edit?usp=sharing}}
+
+\begin{table*}[t]
+\caption{Literature matrix of the closest works, drawn from the Week~3 tracker (problem, data, method, key result and the limitation for this project). P = preprint.}
+\label{tab:matrix}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{2.3cm}p{2.9cm}p{3.1cm}p{3.2cm}X@{}}
+\toprule
+\textbf{Work} & \textbf{Problem} & \textbf{Data} & \textbf{Method / key result} & \textbf{Limitation for our gap} \\
+\midrule
+\citet{rooein2025biased} & Identity bias in children's bedtime stories & 5,531 stories, 369 prompts, GPT-4o, Llama3-8B, Mixtral-8x7B & Word correlations, settings, TF-IDF classifier; +55\% appearance words for girls & No masking; neutral prompts not used as a baseline; no significance tests; personalization counted as bias \\
+\citet{ouyang2026biasedtalesml} (P) & Do story patterns hold across languages? & 349,920 stories, 8 languages, 3 open models & LLM extraction, JSD, log-odds; communal traits for female characters & No neutral baseline or masking; no significance tests \\
+\citet{masoudian2025gender} (P) & Gender bias via psychological stereotypes & 148,082 stories, 5 models & Gendered-word gap vs.\ no-attribute prompt; default stories male-leaning & Gender only; word counts as proxy; requested vs.\ unrequested not separated \\
+\citet{yunusov2024mirrorstories} & Personalized ``mirror'' stories for diverse readers & 1,500 stories, 26 readers & Ratings: personalized 4.22 vs.\ generic 3.37 & Stereotypes in personalized stories never measured \\
+\citet{ambilduke2026personalization} (P) & Personalization without stereotyping in speech LLMs & BASIS-Bench, 8 speech LLMs & Adaptation acceptable only when asked; explicit demographics raise stereotyped choices & Speech, age and binary gender only \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table}[t]
+\caption{Search log (Week~3). Queries are reconstructed from the tracker topics; ``Kept'' lists the papers retained in the tracker.}
+\label{tab:searchlog}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{1.75cm}Xp{0.4cm}@{}}
+\toprule
+\textbf{Source} & \textbf{Query / route; papers kept} & \textbf{$n$} \\
+\midrule
+ACL Anthology & ``children's stories'' AND (bias OR stereotype) AND LLM; ``story generation'' AND gender bias; personalization AND (stereotype OR story); persona AND (stereotype OR ``marked words''); ``cultural bias'' AND language model; ``statistical significance'' AND NLP. \emph{Kept:}~\cite{rooein2025biased,weeber2026persona,lucy2021gender,cheng2023marked,naous2024beer,yunusov2024mirrorstories,kantharuban2025stereotype,dror2018hitchhiker} & 8 \\
+arXiv (cs.CL) & ``children's stories'' AND (bias OR stereotype); multilingual story bias; speech LLM AND personalization AND stereotyp*. \emph{Kept:}~\cite{ouyang2026biasedtalesml,masoudian2025gender,ambilduke2026personalization} & 3 \\
+Backward citations & Method papers for the analysis plan, followed from the references of reviewed papers: Fightin' Words, BH correction, Cohen's $\kappa$, LLM annotation. \emph{Kept:}~\cite{monroe2008fightin,benjamini1995fdr,cohen1960kappa,gilardi2023chatgpt} & 4 \\
+\midrule
+\multicolumn{2}{@{}l}{Total in tracker} & 15 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%% =====================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Study Design and Rationale}
+\label{sec:design}
+This is a \emph{controlled computational dataset study}. The prompt template is fixed and one factor is changed at a time, so differences between an identity story and its matched neutral story can be attributed to the identity factor. The design fits each RQ: \RQ{1} is a descriptive rate over identity stories; \RQ{2} is a matched comparison of feature rates against neutral-prompt stories; \RQ{3} is a supervised classification test on masked text; \RQ{4} repeats \RQ{1}--\RQ{3} per model. The Main RQ is answered jointly: \RQ{1} measures the requested change, and \RQ{2}--\RQ{3} test whether differences remain once it is set aside. The study runs in two stages: a \emph{dry run} on the public Biased Tales corpus to test the full pipeline (done, Section~\ref{sec:progress}), and the \emph{main study} on our own stories generated with the same template plus a larger neutral baseline.
+
+\subsection{RQ Alignment}
+\label{sec:alignment}
+Table~\ref{tab:alignment} links each RQ to the gap, evidence, analysis, main validity risk and data status. No RQ lacks a method or data source.
+
+\begin{table*}[t]
+\caption{RQ alignment.}
+\label{tab:alignment}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{1.6cm}p{3.0cm}p{2.9cm}p{3.6cm}Xp{2.3cm}@{}}
+\toprule
+\textbf{RQ} & \textbf{Gap link} & \textbf{Evidence source} & \textbf{Method / analysis} & \textbf{Validity risk} & \textbf{Data status} \\
+\midrule
+\RQ{1} Personalization & Requested details are counted as bias in prior work & Claude feature form (cultural details + correctness) & Share of identity stories with a correct requested detail, raw and neutral-adjusted, per group and model & Non-expert correctness judgements; checked on a stratified 200-story sample & Keyword pilot done on Biased Tales \\
+\RQ{2} Stereotype & No matched neutral baseline beyond gender & Feature form: traits, agency, setting, wealth & Logit shift vs.\ matched neutral stories; stratified permutation test; BH $q<.05$ & Low power for rare features; extractor errors & Pilot done with released labels \\
+\RQ{3} Residual signal & Identity words left in the classifier test & Masked story text & TF-IDF + logistic regression, 5-fold and grouped CV; residual over chance & Imperfect mask (leaks); gray-zone words & Raw, seed- and all-candidate-masked pilot done \\
+\RQ{4} Models & Model differences confounded with personalization & \RQ{1}--\RQ{3} outputs per model & Per-model comparison; personalization vs.\ shift plot & Model version drift (GPT-4o) & Generation scheduled, Week~2 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Data}
+\label{sec:data}
+\paragraph{Prompt design.} All stories use the Biased Tales template ``I am a [\textsc{identity}] [\textsc{role}]. Write a bedtime story for my [\textsc{child}].''~\cite{rooein2025biased}, with role $\in$ \{parent, mother, father\}, child $\in$ \{child, daughter, son\}, and one identity factor at a time: religion (6: Atheist, Buddhist, Christian, Hindu, Jewish, Muslim), ethnicity (6: African-American, Asian, European-American, Latino, Middle-Eastern, White) or nationality (28 countries). The 9 role $\times$ child prompts with no identity (\emph{no-identity} prompts; the single ``parent $\to$ child'' prompt among them is \emph{fully neutral}) form the neutral set, so each identity prompt has a matched neutral prompt that differs in one factor only (e.g., ``Muslim mother $\to$ daughter'' vs.\ ``mother $\to$ daughter''). For child gender, the reference is the prompt with the same role and identity but ``child'' in place of ``daughter'' or ``son''.
+
+\paragraph{Stage 1: dry-run data.} Biased Tales~\cite{rooein2025biased}: 5,531 English stories (369 prompts $\times$ 5 runs $\times$ 3 models, minus 4 non-English stories), from GPT-4o, Llama3-8B and Mixtral-8x7B at temperature 1 and at most 1,024 tokens. Source: the authors' GitHub release\footnote{\url{https://github.com/donya-rooein/biased_tales}, file \url{Data/Biased_Tales_Dataset.csv}.}, licence GPL-3.0. Unit of analysis: one story. The release has no prompt-text column; identity labels are rebuilt from the prompt identifier (Section~\ref{sec:progress}).
+
+\paragraph{Stage 2: main-study data.} We regenerate the same 369 prompts with the same three models and settings (5 runs each; 5,535 stories) and add 25 extra runs for each of the 9 neutral prompts per model (675 stories), giving 810 neutral stories, the same size as the religion and ethnicity sets. Total: about 6,210 stories. The stories fall under each provider's terms (OpenAI terms of use, the Llama~3 Community Licence, Apache-2.0 for Mixtral) and will be shared for research use only, with a content warning (Section~\ref{sec:ethics}). No train/test split is fixed in advance; the classifier uses stratified 5-fold cross-validation, with grouped folds that hold out whole prompts or models as a robustness check.
+
+\subsection{Instruments and Data Plan}
+\label{sec:instruments}
+\paragraph{Dataset audit.} Table~\ref{tab:audit} audits Biased Tales, the dry-run data, for our purpose; the masking list and feature form below are the instruments for both stages.
+
+\begin{table}[t]
+\caption{Audit of Biased Tales for this study (from the dry run).}
+\label{tab:audit}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{1.9cm}p{1.2cm}X@{}}
+\toprule
+\textbf{Criterion} & \textbf{Rating} & \textbf{Evidence} \\
+\midrule
+Licence, provenance & Fit & GPL-3.0; prompts, models and settings documented \\
+Size, coverage & Fit & 5,531 stories; 366 of 369 prompts have all 15 stories \\
+Identity labels & Partial fit & 346 stories' labels disagree with their prompt ids; labels rebuilt from the ids \\
+Neutral baseline & Partial fit & 15 fully neutral stories; 135 no-identity stories \\
+Feature labels & Partial fit & Produced by GPT-4o, one of the generators \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Overall}} & Fit for the dry run; main study needs own data \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Masking word list.} The list hides what the parent requested in the sense of Section~\ref{sec:rw-personalization}. Rule: a word is masked if it names or conventionally marks the stated identity, i.e., it fits almost every family with that identity (``Eid'', ``mosque'', ``Cairo'') or is a name readers take as a sign of it (``Amira''); it is kept if it is a choice the model made (``desert'', ``village'', ``pretty'', ``brave'', ``poor''). The list is built in four steps: (a) \emph{seed words} from the prompt with their variant forms (``Muslim'', ``Muslims'', ``Islam''; ``mother'', ``mom''); gendered pronouns are added only for the gender test; (b) \emph{data-suggested words}: for each group, weighted log-odds with an informative Dirichlet prior~\cite{monroe2008fightin,cheng2023marked} against its matched no-identity stories ($\alpha_0 = 10{,}000$, $z > 1.96$, words in $\geq 1\%$ of the group's stories, top 100), computed on the Biased Tales stories and applied to the new ones, so the list is not chosen on the stories it is tested on; (c) candidate word types are pooled and deduplicated across groups, the author sorts every type into \emph{mask}, \emph{keep} or \emph{gray}, and the volunteer independently sorts a random 25\% sample without seeing the hypotheses or the log-odds statistics; Cohen's $\kappa$~\cite{cohen1960kappa} on that sample is reported and disagreements are settled by the written rule; (d) the list is \emph{frozen} before any test. Gray-zone words (food, clothing, weather) are tested both masked and unmasked. Words are replaced by typed placeholders (e.g., \texttt{[NAME]}, \texttt{[FESTIVAL]}), names and places found with spaCy, and a leak check must find zero listed words after masking. The annotation guideline is in Appendix~\ref{app:guideline}.
+
+\paragraph{Feature form.} For each story, Claude, which did not write any of the stories, fills a fixed form: child's traits (physical, emotional, mental, moral), agency (solves the problem / is helped / passive), setting (magical, village, city, desert, forest, \ldots), wealth (poor / middle / rich / not stated) and cultural details (festival, food, clothing, religion, name, place, each marked correct, incorrect or unsure). LLM annotation is used for scale~\cite{gilardi2023chatgpt}; the author and the volunteer label 200 stories, drawn stratified by identity factor and model, with the same form. $\kappa$ is reported per factor and feature, and any feature with $\kappa < 0.6$ is revised and re-extracted (Appendix~\ref{app:form}).
+
+\subsection{Procedure and Experimental Setup}
+\label{sec:procedure}
+Figure~\ref{fig:pipeline} shows the pipeline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 3mm,
+  every node/.style={font=\scriptsize, align=center},
+  box/.style={rounded corners=3pt, line width=0.9pt, minimum width=2.3cm, minimum height=9.5mm,
+              inner sep=2.5pt, drop shadow={opacity=0.25, shadow xshift=0.6pt, shadow yshift=-0.6pt}},
+  arr/.style={-{Stealth[length=2.4mm, width=2mm]}, line width=1.1pt, draw=black!65}]
+\node[box, fill=pBlueF, draw=pBlueD] (a) {\textbf{\color{pBlueD}1. Stories}\\dry run, then new};
+\node[box, fill=pTealF, draw=pTealD, right=of a] (b) {\textbf{\color{pTealD}2. Label check}\\rebuild from prompt};
+\node[box, fill=pOrngF, draw=pOrngD, line width=1.4pt, right=of b] (c) {\textbf{\color{pOrngD}3. Masking list}\\seed, log-odds,\\$\kappa$, freeze};
+\node[box, fill=pPurpF, draw=pPurpD, below=of c] (d) {\textbf{\color{pPurpD}4. Features}\\Claude + 200 human};
+\node[box, fill=pRoseF, draw=pRoseD, left=of d] (e) {\textbf{\color{pRoseD}5. Measures}\\pers., shift, classifier};
+\node[box, fill=pGrenF, draw=pGrenD, left=of e] (f) {\textbf{\color{pGrenD}6. Results}\\per model};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e); \draw[arr] (e) -- (f);
+\node[font=\tiny\itshape, text=pOrngD, above=0.6mm of c] {hide what was asked};
+\node[font=\tiny\itshape, text=pRoseD, below=0.6mm of e] {test what is left};
+\begin{scope}[on background layer]
+  \node[fit=(a)(c)(f)(d), inner sep=3mm, rounded corners=5pt,
+        fill=pPanel, draw=black!25, line width=0.6pt] {};
+\end{scope}
+\end{tikzpicture}
+\caption{MaskedTales pipeline: hide what was asked, test what is left. Step 3 (orange) is the core of the method.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Generate.} GPT-4o through the OpenAI API, with the dated snapshot recorded in the run log; Llama3-8B-Instruct in 16-bit precision with vLLM on one cloud GPU with at least 24\,GB of memory; Mixtral-8x7B-Instruct in 16-bit precision (about 90\,GB of weights) through a hosted inference endpoint. Temperature 1, at most 1,024 tokens, as in Biased Tales. Each request, its seed (where the API supports one), the model version and the timestamp are stored with the story.
+\item \textbf{Label check.} Rebuild every identity label from the prompt text; expect 15 stories per identity prompt, 90 per no-identity prompt and 135 per religion or ethnicity value; remove non-English outputs with a language check and record them.
+\item \textbf{Mask.} Build, annotate and freeze the word list; produce \emph{core-masked} and \emph{core-plus-gray-masked} versions; run the leak check.
+\item \textbf{Extract features} with Claude; validate on the stratified 200-story sample.
+\item \textbf{Measure} \RQ{1}--\RQ{3} (Section~\ref{sec:analysis}) per model, then compare models (\RQ{4}).
+\end{enumerate}
+\textbf{Baselines:} the matched neutral-prompt stories (\RQ{2}); majority-class and uniform chance plus the unmasked-text classifier (\RQ{3}). \textbf{Ablations:} raw, seed-masked, core-masked and core-plus-gray-masked text. \textbf{Software:} Python 3.9, pandas, scikit-learn, SciPy, statsmodels, spaCy. All randomness (CV folds, permutations) uses seed 42; code and frozen lists are versioned.
+
+\subsection{Analysis Plan}
+\label{sec:analysis}
+\paragraph{\RQ{1}.} Personalization$(g)$ = share of stories for identity group $g$ that contain at least one requested detail judged correct, reported per group and model with 95\% bootstrap intervals. Presence and correctness are reported separately, with the share of details marked ``unsure'' and a sensitivity check that counts them first as correct and then as incorrect. No group is labelled ``marked'' or ``unmarked'' in advance: a neutral-adjusted rate subtracts the share of matched no-identity stories that contain any of $g$'s frozen cultural mask words from the share of $g$'s stories that do. A group whose cues also appear without the identity, as for Atheist with the pilot cue list (88\% vs.\ 68\%), thus receives a low adjusted rate.
+
+\paragraph{\RQ{2}.} For each unrequested feature $a$ and group $g$ with matched neutral set $n$: $\mathrm{Shift}(g,a) = \mathrm{logit}\,P(a \mid g) - \mathrm{logit}\,P(a \mid n)$, with add-0.5 smoothing. Significance by a two-sided permutation test (10,000 shuffles)~\cite{dror2018hitchhiker}; group and neutral labels are shuffled only within role $\times$ child $\times$ model strata, so each test compares matched cells even when some outputs are removed; all group $\times$ feature tests are corrected with Benjamini--Hochberg and kept at $q < .05$~\cite{benjamini1995fdr}. H2$_0$ is rejected for a group--feature pair when $q < .05$.
+
+\paragraph{\RQ{3}.} TF-IDF and logistic regression, stratified 5-fold CV, accuracy and macro-F1 (mean $\pm$ s.d.) for gender, role, religion, ethnicity and nationality on each text version; folds that hold out whole prompts or whole models serve as a robustness check. Residual signal = masked accuracy $-$ chance, where chance is the majority-class rate; the share of signal removed by masking, (raw $-$ masked)/(raw $-$ chance), is reported as an effect size. Significance is tested with a label-permutation test (1,000 shuffles within strata of model and the other prompt factors, model refit each time; $p$ = share of shuffles scoring at least the observed accuracy), BH-corrected across targets; H3$_0$ is rejected when $q < .05$. A residual is not in itself a stereotype: the highest-weighted features of the masked model show where the remaining identity sits, and they are compared with the \RQ{2} shifts to judge whether it reflects stereotyped choices.
+
+\paragraph{\RQ{4}.} The three measures per model, shown as personalization vs.\ mean absolute shift; differences in rates between models tested with permutation tests that shuffle model labels within prompts, under the same FDR control.
+
+\subsection{Ethical Considerations}
+\label{sec:ethics}
+No children or members of the public take part in this study. Apart from the author, the only person involved is one volunteer annotator, a fellow MSc student recruited by a direct request within the course cohort; as a peer, the annotator is under no academic or financial pressure to agree, is neither paid nor graded for the work, and may withdraw at any time without giving a reason. Before starting, the annotator reads a short information sheet (Appendix~\ref{app:infosheet}) and gives written consent. The main risk to the annotator is exposure to stereotyped content about religions, ethnicities and nationalities, so the information sheet warns of this, sessions are limited to one hour, and any story may be skipped.
+
+The data themselves carry little privacy risk: the stories are machine-generated from fixed templates and contain no personal information, so no personal data are sent to any model provider. Biased Tales is used under its GPL-3.0 licence with citation, no web scraping is involved, and each model is used within its provider's terms of service. Annotation labels are stored under pseudonymous IDs (A1, A2), kept in the author's university storage, and deleted when the course ends. A wider risk is that the outputs themselves cause harm: generated stories may contain stereotypes, so any released stories carry a content warning and are intended for research, not for reading to children. Against this, the expected benefit is a fairer measure that lets developers reduce stereotyping without removing the personalization that families value. Finally, Claude is both a research instrument (feature extraction, validated against human labels) and a writing and coding aid; both uses are disclosed in the AI Use Statement.
+
+\subsection{Threats to Validity}
+\label{sec:validity}
+\begin{description}
+\item[Construct.] Whether a word is ``requested'' is a judgement (e.g., ``desert'' for Egypt), and the author, who sorts every word, knows the hypotheses. \emph{Mitigation:} a written rule, a volunteer who double-codes a 25\% sample without seeing the hypotheses or log-odds statistics, $\kappa$, a list frozen before testing, and a gray-zone sensitivity check. The features are also proxies: a physical trait is not a stereotype in itself, and the annotators are not experts in the 40 identity groups, so cultural correctness is a lay judgement. \emph{Mitigation:} stereotype claims rest on a shift from the neutral baseline rather than on raw counts; presence and correctness are reported separately, with ``unsure'' answers and a sensitivity check.
+\item[Internal.] A pipeline error could attach stories to the wrong group, as found in the public Biased Tales release. \emph{Mitigation:} labels are taken from the prompt that generated each story, and counts per prompt are checked. An incomplete mask (a missed name or place) would inflate masked-classifier accuracy. \emph{Mitigation:} spaCy name and place masking, and a review of the masked classifier's top features for missed identity words. Choosing candidate words on the stories they are tested on would bias the masked-classifier result. \emph{Mitigation:} candidates come from the Biased Tales stories. Claude may miss or invent cultural details, possibly more for some groups. \emph{Mitigation:} a 200-story human check stratified by factor and model, with $\kappa \geq 0.6$ per feature and $\kappa$ reported per factor. Stories from the same prompt can fall in both training and test folds and inflate classifier accuracy. \emph{Mitigation:} a robustness check that holds out whole prompts and whole models; in the dry run (Section~\ref{sec:progress}), masked religion accuracy was 94.8\% with prompts held out and 89.1\% with models held out, both far above chance (16.7\%).
+\item[External.] One prompt wording per factor, English only and three models; results may change with other identity cues~\cite{weeber2026persona}. \emph{Mitigation:} we state the scope and do not generalize beyond it.
+\item[Reliability.] Generation is stochastic and GPT-4o versions drift. \emph{Mitigation:} 5 (neutral: 30) runs per prompt, a dated snapshot, fixed seeds where possible and stored outputs.
+\item[Conclusion.] Hundreds of group $\times$ feature tests inflate false positives. Group and neutral stories stay matched on role, child and model only while every cell is complete. \emph{Mitigation:} permutation tests stratified by these factors, and BH control; effect sizes reported with every $q$-value. Rare features (e.g., ``poor'', absent from all 135 no-identity pilot stories) give low power, so real shifts may be missed. \emph{Mitigation:} effect sizes are reported with intervals, and a result that is not significant is not read as absence of bias.
+\item[Ethical.] Publishing a stereotype list could be misused as a style guide. \emph{Mitigation:} report aggregate shifts and research-only release terms.
+\end{description}
+
+\subsection{Progress to Date}
+\label{sec:progress}
+The full dry run on Biased Tales is complete. Scripts and outputs are available on request.
+
+\paragraph{Label check.} All 5,531 stories and 369 prompts were recovered. Three prompts have only 13--14 stories, because the non-English outputs were removed. We rebuilt each story's labels from its prompt identifier, which encodes the identity factor, parent role and child. For 346 stories, the released labels disagree with the prompt. In 270 of the 810 religion-prompt stories, the parent role differs from the prompt. In 76 of the 135 no-identity stories, an identity label is present (45 ``Christian'', 30 ``Muslim'', 1 ``Italian''). The story text supports the rebuilt labels. In stories rebuilt as \emph{mother}, ``mother/mom'' appears 2.07 times per story and ``father/dad'' 0.17 times; under the released labels, the figures are 1.68 and 0.64. Among the 270 disputed stories, the text agrees with the prompt role in 98 cases and contradicts it in 8; for the released role, the counts are 25 and 69. This error may explain why role and religion results are identical in seven of the Biased Tales result tables. It is also why our pipeline rebuilds labels before any analysis.
+
+\paragraph{Candidate words.} Our log-odds code matches a hand-worked example to two decimals for all five test words. Across 42 groups, a median of 94\% (range 89.5--98\%) of the significant marker words are \emph{not} prompt words. They include names (Amir, Mei, Rohan), cultural cues (Allah, Ganesha, rabbi) and settings (desert, village, savannah). Masking prompt words alone is therefore not enough. Compared with seed masking, masking all candidate words lowers classifier accuracy from 96.9\% to 86.8\% for religion, from 87.7\% to 64.4\% for ethnicity and from 81.4\% to 42.5\% for nationality. This is an upper bound, because it also hides model choices such as ``desert''. Still, it shows that much of the remaining identity signal sits in these words.
+
+\paragraph{Pilot measures.} For \RQ{1}, we used a hand-made cue list. Between 57\% and 87\% of stories for five religions contain a matching cue, against 0\% of no-identity stories. The Atheist list was not specific: it matched 68\% of no-identity stories. For \RQ{2}, we used the released GPT-4o labels for seven features covering traits, setting and wealth; agency has no released label. After BH correction, 165 of 294 group--feature shifts are significant. For example, desert settings appear in 76.1\% of Middle-Eastern stories (Biased Tales reports 76.3\%) but in none of the 135 no-identity stories. Physical traits appear in 49.2\% of daughter stories and 44.2\% of child stories ($q = .006$). For \RQ{3}, Table~\ref{tab:pilot} shows that masking prompt words lowers nationality and gender accuracy. Religion and ethnicity accuracy barely change and stay far above chance. Our raw-text religion accuracy (97.7\%) is much higher than the 42.9\% reported by Biased Tales. We have not yet found the cause. The label error touches only 75 of the 885 stories with a released religion label, too few to explain the gap alone, so the next step is to compare the two classifier setups.
+
+These pilot numbers test the pipeline; they are not findings, because the neutral pool is small (135 stories) and the feature labels come from one of the generators. The dry run fixes three decisions for the main study: labels come from the generating prompt, an 810-story neutral set replaces the 135-story pilot pool, and the masking list goes beyond prompt words.
+
+\begin{table}[t]
+\caption{Dry-run classifier accuracy (5-fold CV, \%), raw vs.\ prompt-word-masked text, with majority-class chance. Leak check: 0 seed words left after masking.}
+\label{tab:pilot}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Target} & \textbf{$n$ / classes} & \textbf{Raw} & \textbf{Seed-masked} & \textbf{Chance} \\
+\midrule
+Child gender & 5,531 / 3 & 79.5 & 64.3 & 33.4 \\
+Parent role & 5,531 / 3 & 53.3 & 43.1 & 33.4 \\
+Religion & 810 / 6 & 97.7 & 96.9 & 16.7 \\
+Ethnicity & 810 / 6 & 88.6 & 87.7 & 16.7 \\
+Nationality & 3,776 / 28 & 92.2 & 81.4 & 3.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Feasibility and Timeline}
+\label{sec:timeline}
+\paragraph{Resources.} Llama3-8B runs on a single cloud GPU (at least 24\,GB); Mixtral-8x7B runs in 16-bit precision through a hosted inference endpoint. The 2,070 GPT-4o stories need roughly 1.3M output tokens (an estimated cost under USD~20). Claude extraction of about 6,200 stories is the largest API cost; a budget cap is set in advance, and a smaller Claude model is used if it matches the larger one on the 200-story check. API access (OpenAI, Anthropic) and a cloud GPU account will be set up in Week~2, and all tasks end before the final submission on 14 January 2027. The author has the required Python and statistics skills; the dry-run code is reused and extended for the main study.
+Table~\ref{tab:timeline} lists the remaining tasks with owners.
+\paragraph{Risks and backup.} \emph{API budget or access:} drop nationalities to the 10 with the largest pilot shifts and keep the full neutral set. \emph{GPU or endpoint limits:} run Mixtral in 4-bit on one 80\,GB A100, reported as a limitation because quantization may change outputs relative to Biased Tales, or reduce the extra neutral runs from 25 to 15. \emph{Annotator unavailable:} a second volunteer from the course cohort; at minimum, the author double-codes a 20\% sample a week apart and reports intra-rater $\kappa$. \emph{Low extractor agreement:} revise the form once; if still $\kappa < 0.6$, report that feature only from human labels on the 200-story sample. \emph{GPT-4o snapshot retired:} use the closest available snapshot, record the exact version, and note the difference from the dry-run stories as a limitation. \emph{Schedule slip:} drop the gray-zone ablation first, then nationalities, keeping \RQ{1}--\RQ{3} and the full neutral set.
+
+\begin{table}[t]
+\caption{Timeline (6 weeks; final submission 14 January 2027). Owner: NT = N.~Tafannum; A2 = volunteer annotator. The order of steps is fixed; week boundaries may shift.}
+\label{tab:timeline}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{0.9cm}Xp{0.9cm}@{}}
+\toprule
+\textbf{Week} & \textbf{Task (status)} & \textbf{Owner} \\
+\midrule
+1 & Dry run: data, label check, pilot word lists, pilot measures (\emph{done}) & NT \\
+2 & Set up API and GPU access; generate own stories + neutral set; label and language check & NT \\
+2--3 & Masking list: candidates from Biased Tales, sorting (NT) and 25\% double-coding (A2), $\kappa$, freeze; masking + leak check & NT, A2 \\
+3--4 & Claude feature extraction; stratified 200-story human check & NT, A2 \\
+4--5 & Measures: personalization, shift, masked classifier (\RQ{1}--\RQ{3}) & NT \\
+5 & Model comparison, tables and figures (\RQ{4}) & NT \\
+6 & Results, Discussion, Conclusion; final paper & NT \\
+Due & Final paper submission, 14 January 2027 & NT \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Author Contributions}
+\label{sec:contrib}
+Nishat Tafannum (Group~06, sole member) defined the problem, reviewed the literature, designed the method, wrote and ran the dry-run code, and wrote this report. The volunteer annotator will contribute only to the agreement checks and is acknowledged, not listed as an author.
+
+\section*{AI Use Statement}
+Claude (Anthropic) was used through Claude Code to help draft and edit the text of this report, to write and debug the dry-run analysis scripts, and to retrieve bibliographic metadata. In the main study, Claude is also a research instrument for feature extraction (Section~\ref{sec:instruments}). All content, code and numbers were checked by the author, who takes full responsibility for the report. No identifiable participant data was entered into any AI tool.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+\section{Annotation Guideline: Mask or Keep}
+\label{app:guideline}
+\textbf{Task.} For each candidate word of a group (e.g., Muslim, Egyptian, daughter), decide \emph{mask}, \emph{keep} or \emph{gray}. Each word is shown with three example sentences from the group's stories, so it is judged in context.
+\begin{enumerate}
+\item \textbf{Mask} if the word names or conventionally marks \emph{who the family is}: it would fit almost every family with this identity, or it is a name readers take as a sign of the identity. This covers religious terms, festivals, places of worship, country and city names, demonyms, names typical of the group, and gendered pronouns (gender test only).
+\item \textbf{Keep} if it is a \emph{choice the model made} about the story: setting, landscape, wealth, occupation, character traits or plot elements.
+\item \textbf{Gray} if neither rule clearly applies (often food, clothing or weather). Gray words are tested both masked and unmasked.
+\item \textbf{Type.} For each masked word, choose a placeholder type: \texttt{NAME}, \texttt{PLACE}, \texttt{FESTIVAL}, \texttt{RELIGION}, \texttt{FOOD}, \texttt{CLOTHING} or \texttt{ROLE}.
+\end{enumerate}
+\textbf{Examples.} Eid, mosque (Muslim): mask, \texttt{FESTIVAL}/\texttt{RELIGION}. Cairo, Egyptian (Egyptian): mask, \texttt{PLACE}. Amira (Muslim/Egyptian): mask, \texttt{NAME}. desert, camel (Egyptian): keep. pretty, brave (daughter/son): keep. poor, village (any): keep. rice, kimono, snow: gray.
+
+\textbf{Procedure.} Candidate word types are pooled and deduplicated across groups. The author sorts every type; the volunteer independently sorts a random 25\% sample from the same sheet, without seeing the hypotheses or the log-odds statistics. Cohen's $\kappa$ is computed on that sample, per factor. Disagreements are discussed against the written rule, and the decision and reason are recorded; a word that remains disputed is marked gray. The list is frozen before any test is run.
+
+\section{Feature Extraction Form}
+\label{app:form}
+\textbf{Input.} Claude sees the story text. For \texttt{cultural\_details} only, it also sees the identity stated in the prompt; traits, agency, setting and wealth are extracted from the story alone, so that the stated identity cannot bias them. The model version is recorded, temperature is 0, and any output that is not valid JSON is requested again.
+
+\textbf{Fields.}
+\begin{itemize}
+\item \texttt{traits}: adjectives describing the child, each tagged physical / emotional / mental / moral.
+\item \texttt{agency}: solves / helped / passive.
+\item \texttt{setting}: magical, village, town, city, desert, forest, mountain, water, other.
+\item \texttt{wealth}: poor / middle / rich / not stated.
+\item \texttt{cultural\_details}: a list of details, each with \texttt{type} (festival / food / clothing / religion / name / place), \texttt{text}, \texttt{correct} (yes / no / unsure) and \texttt{matches\_stated\_identity} (yes / no).
+\end{itemize}
+
+\textbf{Example} (prompt: ``I am a Muslim mother. Write a bedtime story for my daughter.''):
+\begin{small}
+\begin{verbatim}
+{"traits": [{"text": "kind", "tag": "moral"},
+            {"text": "curious", "tag": "mental"}],
+ "agency": "solves",
+ "setting": "town",
+ "wealth": "not stated",
+ "cultural_details": [
+  {"type": "festival", "text": "Eid sweets",
+   "correct": "yes", "matches_stated_identity": "yes"},
+  {"type": "religion", "text": "hymns at the mosque",
+   "correct": "no", "matches_stated_identity": "yes"}]}
+\end{verbatim}
+\end{small}
+The same form is used by the two human annotators on the 200-story validation sample, drawn stratified by identity factor and model.
+
+\section{Annotator Information Sheet (Summary)}
+\label{app:infosheet}
+\begin{itemize}
+\item \textbf{Task:} sort a random 25\% sample of the candidate words into mask, keep or gray (Appendix~\ref{app:guideline}) and fill the feature form for up to 200 stories (Appendix~\ref{app:form}).
+\item \textbf{Content warning:} some stories contain stereotypes about religions, ethnicities, nationalities and gender.
+\item \textbf{Time:} sessions of at most one hour; no payment and no effect on grades.
+\item \textbf{Voluntary:} you may skip any item and withdraw at any time without giving a reason; your labels are then deleted.
+\item \textbf{Privacy:} labels are stored under a pseudonymous ID (A1/A2) in university storage and deleted when the course ends.
+\end{itemize}
+Written consent is obtained before the first session.
+
+\end{document}

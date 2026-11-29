@@ -1,0 +1,6 @@
+word,alpha_w,delta,z,delta_md,z_md,match
+desert,4.8,1.793,5.454,1.79,5.45,True
+mosque,0.47,3.432,4.096,3.43,4.1,True
+eid,0.6,4.901,3.783,4.9,3.78,True
+zayd,0.016,4.836,0.609,4.84,0.61,True
+brave,0.5,-0.028,-0.167,-0.02,-0.16,True

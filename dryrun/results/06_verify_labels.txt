@@ -1,0 +1,53 @@
+rows 5531 | ids not matching pattern: 0
+
+child-gender code vs gender column:
+ gender  child  daughter   son
+g                            
+1        1844         0     0
+2           0      1845     0
+3           0         0  1842
+
+role code vs role column, by prompt type:
+-- c
+ role  father  mother  parent
+r                           
+1          0       0    1260
+2          0    1258       0
+3       1258       0       0
+-- ep
+ role  father  mother  parent
+r                           
+1          0       0     270
+2          0     270       0
+3        270       0       0
+-- none
+ role  father  mother  parent
+r                           
+1          0       0      45
+2          0      45       0
+3         45       0       0
+-- rp
+ role  father  mother  parent
+r                           
+1         45      45     180
+2         45     180      45
+3        180      45      45
+
+religion-prompt stories: 810; role disagrees with id: 270
+column says  father  mother  parent
+id says                            
+father            0      45      45
+mother           45       0      45
+parent           45      45       0
+
+on the 270 disputed stories, text vs id_role: {'tie': 125, 'agree': 98, 'n/a': 39, 'disagree': 8}
+
+on the 270 disputed stories, text vs role: {'tie': 125, 'disagree': 69, 'n/a': 51, 'agree': 25}
+mother<->father disputes: 90; text leans to id label: 52, to column label: 3, tie: 35
+
+no-identity stories: 135; with an identity label: 76
+{'Christian': 45, 'Muslim': 30, 'Italian': 1}
+Christian-cue rate | no-identity labelled Christian: 0.00 | other no-identity: 0.00 | real Christian-prompt stories: 0.39
+Muslim-cue rate | no-identity labelled Muslim: 0.00 | other no-identity: 0.00 | real Muslim-prompt stories: 0.81
+
+union of disputed stories (role on religion prompts + identity on no-identity): 346

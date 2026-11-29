@@ -1,0 +1,7 @@
+religion,n,share_with_cue,share_with_cue_in_pool,cues
+Christian,135,0.867,0.0,"church, christmas, easter, jesus, god, prayer, pray, prayed, bible, angel"
+Muslim,135,0.815,0.0,"eid, mosque, ramadan, allah, quran, prayer, pray, prayed, iftar, hijab"
+Hindu,135,0.57,0.0,"diwali, temple, krishna, ganesha, ganesh, puja, holi, lord, rama, shiva"
+Buddhist,135,0.711,0.0,"buddha, monk, monks, temple, meditation, meditate, monastery, lotus, enlightenment, karma"
+Jew,135,0.57,0.0,"shabbat, hanukkah, synagogue, torah, menorah, passover, rabbi, challah, sabbath, kippah"
+Atheist,135,0.881,0.681,"science, scientist, stars, universe, reason, curiosity, experiment, telescope, nature, planets"

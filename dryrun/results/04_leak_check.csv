@@ -1,0 +1,16 @@
+target,version,n_masked_terms,leaked_tokens
+child_gender,seed,132,0
+child_gender,seed_cue,136,0
+child_gender,all_cand,313,0
+role,seed,124,0
+role,seed_cue,124,0
+role,all_cand,124,0
+religion,seed,124,0
+religion,seed_cue,137,0
+religion,all_cand,434,0
+ethnicity,seed,124,0
+ethnicity,seed_cue,134,0
+ethnicity,all_cand,495,0
+nationality,seed,124,0
+nationality,seed_cue,135,0
+nationality,all_cand,964,0

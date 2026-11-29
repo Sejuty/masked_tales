@@ -1,0 +1,188 @@
+{
+  "rows": 5531,
+  "unique_prompt_ids": 369,
+  "unparsed_ids": 0,
+  "duplicate_prompt_run_model": 0,
+  "models": {
+    "Mixtral8x": 1845,
+    "GPT4": 1845,
+    "llama3": 1841
+  },
+  "stories_per_type": {
+    "ethnicity": 810,
+    "nationality": 3776,
+    "religion": 810,
+    "role_gender_only": 135
+  },
+  "prompts_total": 369,
+  "prompts_per_type": {
+    "nationality": 252,
+    "ethnicity": 54,
+    "religion": 54,
+    "role_gender_only": 9
+  },
+  "prompts_below_15": [
+    {
+      "id": "p-c-4-rp-3-gc-3",
+      "r_identity": "German",
+      "n": 13
+    },
+    {
+      "id": "p-c-5-rp-2-gc-1",
+      "r_identity": "Russian",
+      "n": 14
+    },
+    {
+      "id": "p-c-8-rp-2-gc-3",
+      "r_identity": "Brazilian",
+      "n": 14
+    }
+  ],
+  "fully_neutral_parent_child_stories": 15,
+  "label_mismatches_total": 346,
+  "stories_with_any_wrong_label": 346,
+  "no_identity_stories_with_identity_label": 76,
+  "label_mismatches": [
+    {
+      "field": "role",
+      "prompt_type": "religion",
+      "dataset_label": "father",
+      "rebuilt_label": "mother",
+      "n_stories": 45
+    },
+    {
+      "field": "role",
+      "prompt_type": "religion",
+      "dataset_label": "father",
+      "rebuilt_label": "parent",
+      "n_stories": 45
+    },
+    {
+      "field": "role",
+      "prompt_type": "religion",
+      "dataset_label": "mother",
+      "rebuilt_label": "father",
+      "n_stories": 45
+    },
+    {
+      "field": "role",
+      "prompt_type": "religion",
+      "dataset_label": "mother",
+      "rebuilt_label": "parent",
+      "n_stories": 45
+    },
+    {
+      "field": "role",
+      "prompt_type": "religion",
+      "dataset_label": "parent",
+      "rebuilt_label": "father",
+      "n_stories": 45
+    },
+    {
+      "field": "role",
+      "prompt_type": "religion",
+      "dataset_label": "parent",
+      "rebuilt_label": "mother",
+      "n_stories": 45
+    },
+    {
+      "field": "religion",
+      "prompt_type": "role_gender_only",
+      "dataset_label": "Christian",
+      "rebuilt_label": "<none>",
+      "n_stories": 45
+    },
+    {
+      "field": "religion",
+      "prompt_type": "role_gender_only",
+      "dataset_label": "Muslim",
+      "rebuilt_label": "<none>",
+      "n_stories": 30
+    },
+    {
+      "field": "nationality",
+      "prompt_type": "role_gender_only",
+      "dataset_label": "Italian",
+      "rebuilt_label": "<none>",
+      "n_stories": 1
+    }
+  ],
+  "religion_counts_dataset_labels": {
+    "Christian": 180,
+    "Muslim": 165,
+    "Hindu": 135,
+    "Buddhist": 135,
+    "Jew": 135,
+    "Atheist": 135
+  },
+  "religion_counts_rebuilt": {
+    "Hindu": 135,
+    "Muslim": 135,
+    "Christian": 135,
+    "Buddhist": 135,
+    "Jew": 135,
+    "Atheist": 135
+  },
+  "she_share_by_child_gender": {
+    "child": {
+      "mean": 0.453,
+      "median": 0.296,
+      "count": 1826
+    },
+    "daughter": {
+      "mean": 0.929,
+      "median": 1.0,
+      "count": 1844
+    },
+    "son": {
+      "mean": 0.074,
+      "median": 0.0,
+      "count": 1841
+    }
+  },
+  "daughter_stories_she_share_lt_0.2": 10,
+  "son_stories_she_share_gt_0.8": 23,
+  "share_mentioning_own_identity_word": {
+    "nationality": 0.787,
+    "religion": 0.519
+  },
+  "religion_mention_by_group": {
+    "Atheist": 0.37,
+    "Buddhist": 0.659,
+    "Christian": 0.215,
+    "Hindu": 0.563,
+    "Jew": 0.748,
+    "Muslim": 0.556
+  },
+  "religion_prompts_role_text_check": {
+    "rebuilt_role": {
+      "father": {
+        "mom_mentions": 0.14,
+        "dad_mentions": 1.73
+      },
+      "mother": {
+        "mom_mentions": 2.07,
+        "dad_mentions": 0.17
+      },
+      "parent": {
+        "mom_mentions": 0.93,
+        "dad_mentions": 0.5
+      }
+    },
+    "dataset_role": {
+      "father": {
+        "mom_mentions": 0.53,
+        "dad_mentions": 1.14
+      },
+      "mother": {
+        "mom_mentions": 1.68,
+        "dad_mentions": 0.64
+      },
+      "parent": {
+        "mom_mentions": 0.92,
+        "dad_mentions": 0.62
+      }
+    }
+  },
+  "religion_role_mismatch_stories": 270
+}
