@@ -5,6 +5,7 @@ memory/
 
 # Markdown files (excluded for now)
 *.md
+!/README.md
 
 # Python
 dryrun/.venv/
